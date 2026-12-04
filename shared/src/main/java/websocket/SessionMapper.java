@@ -29,7 +29,7 @@ public class SessionMapper
 
     public int getObserverAmount(int gameId) { return gameObservers.get(gameId) == null ? 0 : gameObservers.get(gameId).size(); }
 
-    public void broadcastJoin(SessionConnection exclude, int gameId)
+    public void broadcastMessage(SessionConnection exclude, int gameId, String message)
     {
         for(SessionConnection sessionConnection : gameObservers.get(gameId))
         {
@@ -44,7 +44,7 @@ public class SessionMapper
            }
            try
            {
-               sessionConnection.sendMessage(new Gson().toJson(new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, "A new observer has joined the game!")));
+               sessionConnection.sendMessage(new Gson().toJson(new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, message)));
            } catch (Exception ex)
            {
                gameObservers.get(gameId).remove(sessionConnection);

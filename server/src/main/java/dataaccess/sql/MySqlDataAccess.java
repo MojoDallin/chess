@@ -88,6 +88,31 @@ public class MySqlDataAccess implements DataAccess
     }
 
     @Override
+    public void updateGame() {
+
+    }
+
+    @Override
+    public void updateGame(GameData oldData, GameData newData, String token) throws ResponseException {
+
+    }
+
+    @Override
+    public void updateGame(int gameId, GameData newData, String token) throws ResponseException
+    {
+        if(findGameDataByID(gameId) == null || newData == null)
+        {
+            throw new ResponseException(400, "Error: bad request");
+        }
+        if(isAuthorized(token))
+        {
+            String statement = "UPDATE games SET game = '" + new Gson().toJson(newData.game());
+            statement += "' WHERE id=" + gameId;
+            updateDatabase(statement);
+        }
+    }
+
+    @Override
     public HashMap<Integer, GameData> getAllGames(String token) throws ResponseException
     {
         if(!isAuthorized(token)) { return null; }

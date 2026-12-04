@@ -1,5 +1,7 @@
 package server;
 
+import chess.ChessGame;
+import chess.InvalidMoveException;
 import dataaccess.DataAccess;
 import dataaccess.MemoryDataAccess;
 import dataaccess.sql.MySqlDataAccess;
@@ -93,7 +95,7 @@ public class Server {
         {
             LoadGameMessage message = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, command.getGameID());
             if (mapper.getObserverAmount(command.getGameID()) >= 2) {
-                mapper.broadcastJoin(sessionConnection, command.getGameID());
+                mapper.broadcastMessage(sessionConnection, command.getGameID(), "A new observer has joined the game!");
             }
             mapper.addObserver(command.getGameID(), sessionConnection);
             sessionConnection.sendMessage(new Gson().toJson(message));
@@ -104,7 +106,42 @@ public class Server {
     {
         GameData data = gameService.getGames(command.getAuthToken()).get(command.getGameID());
         String username = userService.findUsernameByAuthToken(command.getAuthToken());
+        if(data.whiteUsername().equals(username) || data.blackUsername().equals(username))
+        {
+            char[] letters = {'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'};
+            ErrorMessage wrongTurn = new ErrorMessage(ServerMessage.ServerMessageType.ERROR, "It is not your turn!");
+            if(data.whiteUsername().equals(username) && data.game().getTeamTurn() == ChessGame.TeamColor.BLACK)
+            {
+                sessionConnection.sendMessage(new Gson().toJson(wrongTurn));
+                return;
+            }
+            else if(data.blackUsername().equals(username))
+            {
+                letters = new char[]{'h', 'g', 'f', 'e', 'd', 'c', 'b', 'a'};
+                if(data.game().getTeamTurn() == ChessGame.TeamColor.WHITE)
+                {
+                    sessionConnection.sendMessage(new Gson().toJson(wrongTurn));
+                    return;
+                }
+            }
+            try
+            {
 
+                String message = data.game().getTeamTurn() + " moved piece " + data.game().getBoard().getPiece(command.getChessMove().getStartPosition());
+                message += " to position " + command.getChessMove().getEndPosition().getRow();
+                message += new String(letters).indexOf(command.getChessMove().getEndPosition().getColumn());
+                data.game().makeMove(command.getChessMove());
+                gameService.updateGame(data.gameID(), data, command.getAuthToken());
+                mapper.broadcastMessage(sessionConnection, data.gameID(), message);
+            } catch (InvalidMoveException ex)
+            {
+                sessionConnection.sendMessage(new Gson().toJson(new ErrorMessage(ServerMessage.ServerMessageType.ERROR, "Invalid move!")));
+            }
+        }
+        else
+        {
+            sessionConnection.sendMessage(new Gson().toJson(new ErrorMessage(ServerMessage.ServerMessageType.ERROR, "You are not a player in this game!")));
+        }
     }
 
     public int run(int desiredPort) {

@@ -28,4 +28,8 @@ public class GameService
     {
         dataAccess.joinGame(request, token);
     }
+    public void updateGame(int gameId, GameData newData, String token) throws ResponseException
+    {
+        dataAccess.updateGame(gameId, newData, token);
+    }
 }
