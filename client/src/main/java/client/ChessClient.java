@@ -11,6 +11,7 @@ import requests.*;
 import results.*;
 import server.ServerFacade;
 
+import java.awt.*;
 import java.util.ArrayList;
 import java.util.Objects;
 import java.util.Scanner;
@@ -24,6 +25,8 @@ public class ChessClient
     private State curState = State.SIGNED_OUT;
     private static final String CROWN = "👑";
     private String authToken;
+    private Color playerColor = Color.WHITE;
+    private int gameId = -1;
 
     public ChessClient(ServerFacade server)
     {
@@ -69,6 +72,7 @@ public class ChessClient
             case "help" -> printHelp(params);
             case "quit" -> { checkParamAmount(0, params); curState = State.QUIT; }
             case "leave" -> { checkParamAmount(0, params); curState = State.LOGGED_IN; }
+            case "redraw" -> { checkParamAmount(0, params); redrawBoard(); }
             default -> System.out.println("Input '" + statement + "' not recognized! Please try again.");
         }
     }
@@ -217,6 +221,11 @@ public class ChessClient
         }
     }
 
+    private void redrawBoard() throws ResponseException
+    {
+        drawChessBoard(server.listGames(authToken).get(gameId - 1).game(), String.valueOf(playerColor));
+    }
+
     private void printHelp(String[] params) throws ResponseException
     {
         checkParamAmount(0, params);
@@ -232,6 +241,10 @@ public class ChessClient
             System.out.println("- join <ID> [WHITE/BLACK]: Join a game with id <ID> and color [WHITE/BLACK].");
             System.out.println("- observe <ID>: View a game with id <ID>");
             System.out.println("- logout: Logs you out.");
+        }
+        if(curState == State.IN_GAME)
+        {
+            System.out.println("- redraw: Redraws the current board from your perspective.");
         }
         System.out.println("- quit: Exits the program. Have a good day!");
         System.out.println("- help: Prints these messages. Changes depending on if you're logged in or not, or currently in a game.");
