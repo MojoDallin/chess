@@ -9,6 +9,7 @@ import io.javalin.http.Context;
 import com.google.gson.Gson;
 import io.javalin.websocket.WsMessageContext;
 import jakarta.websocket.Session;
+import model.AuthData;
 import model.GameData;
 import model.JoinData;
 import model.UserData;
@@ -22,6 +23,7 @@ import service.UserService;
 import websocket.SessionConnection;
 import websocket.SessionMapper;
 import websocket.commands.UserGameCommand;
+import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.ServerMessage;
 
@@ -84,13 +86,15 @@ public class Server {
 
     private void connectUser(UserGameCommand command, SessionConnection sessionConnection) throws IOException
     {
-        LoadGameMessage message = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, command.getGameID());
-        if(mapper.getObserverAmount(command.getGameID()) >= 2)
+        if(validAuthData(command.getAuthToken(), sessionConnection) && validGameID(command.getAuthToken(), command.getGameID(), sessionConnection))
         {
-            mapper.broadcastJoin(sessionConnection, command.getGameID());
+            LoadGameMessage message = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, command.getGameID());
+            if (mapper.getObserverAmount(command.getGameID()) >= 2) {
+                mapper.broadcastJoin(sessionConnection, command.getGameID());
+            }
+            mapper.addObserver(command.getGameID(), sessionConnection);
+            sessionConnection.sendMessage(new Gson().toJson(message));
         }
-        mapper.addObserver(command.getGameID(), sessionConnection);
-        sessionConnection.sendMessage(new Gson().toJson(message));
     }
 
     public int run(int desiredPort) {
@@ -153,6 +157,32 @@ public class Server {
         HashMap<Integer, GameData> games = gameService.getGames(token);
         ctx.status(200);
         ctx.result(new Gson().toJson(Map.of("games", games.values())));
+    }
+
+    private boolean validAuthData(String authToken, SessionConnection session) throws IOException
+    {
+        boolean valid = userService.validToken(authToken);
+        if(!valid)
+        {
+            session.sendMessage(new Gson().toJson(new ErrorMessage(ServerMessage.ServerMessageType.ERROR, "Error: Unauthorized")));
+        }
+        return valid;
+    }
+
+    private boolean validGameID(String authToken, int gameId, SessionConnection session) throws IOException
+    {
+        boolean valid = false;
+        try
+        {
+            valid = gameService.getGames(authToken).size() >= gameId;
+            if (!valid) {
+                session.sendMessage(new Gson().toJson(new ErrorMessage(ServerMessage.ServerMessageType.ERROR, "Error: Game " + gameId + " does not exist")));
+            }
+        } catch (Exception ex)
+        {
+            session.sendMessage(new Gson().toJson(new ErrorMessage(ServerMessage.ServerMessageType.ERROR, "Error: " + ex.getMessage())));
+        }
+        return valid;
     }
 
     private void handleException(ResponseException exception, Context ctx)

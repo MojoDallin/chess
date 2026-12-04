@@ -46,4 +46,5 @@ public class UserService
         return dataAccess.getAuthTokens();
     }
     public HashSet<AuthData> getAuthData() { return dataAccess.getAuthData(); }
+    public boolean validToken(String token) { return dataAccess.getAuthTokens().contains(token); }
 }
