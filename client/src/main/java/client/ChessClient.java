@@ -1,9 +1,6 @@
 package client;
 
-import chess.ChessBoard;
-import chess.ChessGame;
-import chess.ChessPiece;
-import chess.ChessPosition;
+import chess.*;
 import exceptions.ResponseException;
 import model.GameData;
 import model.JoinData;
@@ -63,6 +60,7 @@ public class ChessClient
         switch(statement)
         {
             case "ping" -> pingPong();
+            case "move" -> makeMove(params);
             case "observe" -> observeGame(params);
             case "join" -> joinGame(params); // subtract 1 to account for zero-indexing
             case "list" -> listGames(params);
@@ -81,6 +79,30 @@ public class ChessClient
     private void pingPong() throws ResponseException
     {
         server.pingPong();
+    }
+
+    private void makeMove(String[] params) throws ResponseException
+    {
+        if(curState == State.IN_GAME)
+        {
+            char[] letters = {'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'};
+            if(playerColor == Color.BLACK)
+            {
+                letters = new char[]{'h', 'g', 'f', 'e', 'd', 'c', 'b', 'a'};
+            }
+            checkParamAmount(4, params);
+            try
+            {
+                int col1 = new String(letters).indexOf(params[2]);
+                int col2 = new String(letters).indexOf(params[4]);
+                ChessPosition start = new ChessPosition(Integer.parseInt(params[1]), col1);
+                ChessPosition end = new ChessPosition(Integer.parseInt(params[3]), col2);
+                server.makeMove(authToken, gameId, new ChessMove(start, end, null));
+            } catch (Exception ex)
+            {
+                throw new ResponseException(500, "Error: invalid row/column");
+            }
+        }
     }
 
     private void registerUser(String[] params) throws ResponseException
@@ -257,7 +279,8 @@ public class ChessClient
             System.out.println("- redraw: Redraws the current board from your perspective.");
             System.out.println("- leave: Leaves the current game you are playing. Does not forfeit it.");
             System.out.println("- resign: Forfeits and leaves the match.");
-            System.out.println("- legal <ROW> <COL>: Shows all legal moves of the piece located at ROW,COL by highlighting the squares it can move to.");
+            System.out.println("- legal <COL> <ROW>: Shows all legal moves of the piece located at COL,ROW by highlighting the squares it can move to.");
+            System.out.println(" - move <COL> <ROW> <COL> <ROW>: Moves a piece from the first COL,ROW to the second COL, ROW; if it is valid.");
         }
         System.out.println("- quit: Exits the program. Have a good day!");
         System.out.println("- help: Prints these messages. Changes depending on if you're logged in or not, or currently in a game.");

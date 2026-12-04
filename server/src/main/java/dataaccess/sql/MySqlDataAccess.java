@@ -392,7 +392,8 @@ public class MySqlDataAccess implements DataAccess
         return null;
     }
 
-    private String findUsernameByAuthToken(String token) throws ResponseException
+    @Override
+    public String findUsernameByAuthToken(String token) throws ResponseException
     {
         try(Connection connection = DatabaseManager.getConnection())
         {

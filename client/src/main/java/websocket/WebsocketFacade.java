@@ -3,6 +3,7 @@ package websocket;
 import com.google.gson.Gson;
 import exceptions.ResponseException;
 import jakarta.websocket.*;
+import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
@@ -60,6 +61,17 @@ public class WebsocketFacade extends Endpoint
     }
 
     public void connectUser(UserGameCommand command) throws ResponseException
+    {
+        try
+        {
+            session.getBasicRemote().sendText(new Gson().toJson(command));
+        } catch (Exception ex)
+        {
+            throw new ResponseException(500, "Websocket Error: " + ex.getMessage());
+        }
+    }
+
+    public void makeMove(MakeMoveCommand command) throws ResponseException
     {
         try
         {

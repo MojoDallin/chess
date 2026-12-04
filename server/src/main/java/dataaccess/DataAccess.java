@@ -29,4 +29,6 @@ public interface DataAccess {
     HashMap<Integer, UserData> getUsers();
     HashSet<AuthData> getAuthData();
     HashSet<String> getAuthTokens();
+
+    String findUsernameByAuthToken(String token) throws ResponseException;
 }

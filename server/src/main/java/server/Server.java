@@ -22,9 +22,11 @@ import service.GameService;
 import service.UserService;
 import websocket.SessionConnection;
 import websocket.SessionMapper;
+import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
 
 import java.io.IOException;
@@ -69,7 +71,7 @@ public class Server {
         this.mapper = new SessionMapper();
     }
 
-    private void handleMessage(WsMessageContext ctx) throws IOException
+    private void handleMessage(WsMessageContext ctx) throws IOException, ResponseException
     {
         if(Objects.equals(ctx.message(), "Pong!"))
         {
@@ -81,6 +83,7 @@ public class Server {
         switch(command.getCommandType())
         {
             case CONNECT -> connectUser(command, sessionConnection);
+            case MAKE_MOVE -> makeMove(new Gson().fromJson(ctx.message(), MakeMoveCommand.class), sessionConnection);
         }
     }
 
@@ -95,6 +98,13 @@ public class Server {
             mapper.addObserver(command.getGameID(), sessionConnection);
             sessionConnection.sendMessage(new Gson().toJson(message));
         }
+    }
+
+    private void makeMove(MakeMoveCommand command, SessionConnection sessionConnection) throws IOException, ResponseException
+    {
+        GameData data = gameService.getGames(command.getAuthToken()).get(command.getGameID());
+        String username = userService.findUsernameByAuthToken(command.getAuthToken());
+
     }
 
     public int run(int desiredPort) {

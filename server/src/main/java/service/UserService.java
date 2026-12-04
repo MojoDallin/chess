@@ -47,4 +47,6 @@ public class UserService
     }
     public HashSet<AuthData> getAuthData() { return dataAccess.getAuthData(); }
     public boolean validToken(String token) { return dataAccess.getAuthTokens().contains(token); }
+
+    public String findUsernameByAuthToken(String token) throws ResponseException { return dataAccess.findUsernameByAuthToken(token); }
 }

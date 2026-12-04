@@ -1,5 +1,6 @@
 package server;
 
+import chess.ChessMove;
 import websocket.NotificationManager;
 import com.google.gson.Gson;
 import exceptions.ResponseException;
@@ -8,6 +9,7 @@ import requests.*;
 import results.*;
 import websocket.SessionMapper;
 import websocket.WebsocketFacade;
+import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
 
 import java.net.URI;
@@ -167,5 +169,11 @@ public class ServerFacade
     {
         UserGameCommand command = new UserGameCommand(UserGameCommand.CommandType.CONNECT, token, id);
         websocketFacade.connectUser(command);
+    }
+
+    public void makeMove(String token, int id, ChessMove move) throws ResponseException
+    {
+        MakeMoveCommand command = new MakeMoveCommand(UserGameCommand.CommandType.MAKE_MOVE, token, id, move);
+        websocketFacade.makeMove(command);
     }
 }
