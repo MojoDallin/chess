@@ -183,7 +183,9 @@ public class ChessClient
             if(wasSuccessful)
             {
                 curState = State.IN_GAME;
-                drawChessBoard(server.listGames(authToken).get(id - 1).game(), color);
+                playerColor = color.equals("white") ? Color.WHITE : Color.BLACK;
+                gameId = id - 1;
+                drawChessBoard(server.listGames(authToken).get(gameId).game(), color);
             }
         }
         else
@@ -223,18 +225,18 @@ public class ChessClient
 
     private void redrawBoard() throws ResponseException
     {
-        drawChessBoard(server.listGames(authToken).get(gameId - 1).game(), String.valueOf(playerColor));
+        drawChessBoard(server.listGames(authToken).get(gameId).game(), String.valueOf(playerColor));
     }
 
     private void printHelp(String[] params) throws ResponseException
     {
         checkParamAmount(0, params);
-        if(!isLoggedIn())
+        if(curState == State.SIGNED_OUT)
         {
             System.out.println("- register <USERNAME> <PASSWORD> <EMAIL>: Create an account to play!");
             System.out.println("- login <USERNAME> <PASSWORD>: Log in to your account!");
         }
-        else
+        else if(curState == State.LOGGED_IN)
         {
             System.out.println("- create <NAME>: Creates a game with the name <NAME>.");
             System.out.println("- list: Lists all the currently available games.");
@@ -242,9 +244,12 @@ public class ChessClient
             System.out.println("- observe <ID>: View a game with id <ID>");
             System.out.println("- logout: Logs you out.");
         }
-        if(curState == State.IN_GAME)
+        else
         {
             System.out.println("- redraw: Redraws the current board from your perspective.");
+            System.out.println("- leave: Leaves the current game you are playing. Does not forfeit it.");
+            System.out.println("- resign: Forfeits and leaves the match.");
+            System.out.println("- legal <ROW> <COL>: Shows all legal moves of the piece located at ROW,COL by highlighting the squares it can move to.");
         }
         System.out.println("- quit: Exits the program. Have a good day!");
         System.out.println("- help: Prints these messages. Changes depending on if you're logged in or not, or currently in a game.");
