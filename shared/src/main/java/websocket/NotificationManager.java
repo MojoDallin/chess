@@ -1,4 +1,6 @@
-package client;
+package websocket;
+
+import websocket.messages.ServerMessage;
 
 public class NotificationManager
 {

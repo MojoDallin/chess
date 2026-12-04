@@ -8,6 +8,7 @@ import io.javalin.*;
 import io.javalin.http.Context;
 import com.google.gson.Gson;
 import io.javalin.websocket.WsMessageContext;
+import jakarta.websocket.Session;
 import model.GameData;
 import model.JoinData;
 import model.UserData;
@@ -18,7 +19,13 @@ import requests.RegisterRequest;
 import results.LoginResult;
 import service.GameService;
 import service.UserService;
+import websocket.SessionConnection;
+import websocket.SessionMapper;
+import websocket.commands.UserGameCommand;
+import websocket.messages.LoadGameMessage;
+import websocket.messages.ServerMessage;
 
+import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -28,6 +35,7 @@ public class Server {
     private final Javalin javalin;
     private final UserService userService;
     private final GameService gameService;
+    private final SessionMapper mapper;
 
     public Server() {
         javalin = Javalin.create(config -> config.staticFiles.add("web"));
@@ -56,15 +64,33 @@ public class Server {
         }
         this.userService = new UserService(access);
         this.gameService = new GameService(access);
+        this.mapper = new SessionMapper();
     }
 
-    private void handleMessage(WsMessageContext ctx)
+    private void handleMessage(WsMessageContext ctx) throws IOException
     {
         if(Objects.equals(ctx.message(), "Pong!"))
         {
             ctx.send("Pong!");
             return;
         }
+        UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
+        SessionConnection sessionConnection = new SessionConnection(ctx.session);
+        switch(command.getCommandType())
+        {
+            case CONNECT -> connectUser(command, sessionConnection);
+        }
+    }
+
+    private void connectUser(UserGameCommand command, SessionConnection sessionConnection) throws IOException
+    {
+        LoadGameMessage message = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, command.getGameID());
+        if(mapper.getObserverAmount(command.getGameID()) >= 2)
+        {
+            mapper.broadcastJoin(sessionConnection, command.getGameID());
+        }
+        mapper.addObserver(command.getGameID(), sessionConnection);
+        sessionConnection.sendMessage(new Gson().toJson(message));
     }
 
     public int run(int desiredPort) {

@@ -3,6 +3,7 @@ package client;
 import chess.*;
 import exceptions.ResponseException;
 import server.ServerFacade;
+import websocket.NotificationManager;
 
 public class ClientMain {
     public static void main(String[] args)

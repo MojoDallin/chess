@@ -1,12 +1,14 @@
 package server;
 
-import client.NotificationManager;
+import websocket.NotificationManager;
 import com.google.gson.Gson;
 import exceptions.ResponseException;
 import model.*;
 import requests.*;
 import results.*;
+import websocket.SessionMapper;
 import websocket.WebsocketFacade;
+import websocket.commands.UserGameCommand;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -159,5 +161,11 @@ public class ServerFacade
     public void pingPong() throws ResponseException
     {
         websocketFacade.pingPong();
+    }
+
+    public void connectUser(String token, int id) throws ResponseException
+    {
+        UserGameCommand command = new UserGameCommand(UserGameCommand.CommandType.CONNECT, token, id);
+        websocketFacade.connectUser(command);
     }
 }

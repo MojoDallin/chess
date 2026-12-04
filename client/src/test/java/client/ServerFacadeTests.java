@@ -10,6 +10,7 @@ import requests.RegisterRequest;
 import results.LoginResult;
 import server.Server;
 import server.ServerFacade;
+import websocket.NotificationManager;
 
 import java.util.ArrayList;
 

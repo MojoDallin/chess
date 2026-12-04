@@ -192,6 +192,7 @@ public class ChessClient
                 playerColor = color.equals("white") ? Color.WHITE : Color.BLACK;
                 gameId = id - 1;
                 drawChessBoard(server.listGames(authToken).get(gameId).game(), color);
+                server.connectUser(authToken, gameId);
             }
         }
         else
@@ -222,6 +223,7 @@ public class ChessClient
                 throw new ResponseException(500, "Error: game ID " + (num + 1) + " does not exist");
             }
             drawChessBoard(data.game(), "white"); // default is from white's perspective
+            server.connectUser(authToken, num);
         }
         else
         {
