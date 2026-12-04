@@ -7,6 +7,7 @@ import exceptions.ResponseException;
 import io.javalin.*;
 import io.javalin.http.Context;
 import com.google.gson.Gson;
+import io.javalin.websocket.WsMessageContext;
 import model.GameData;
 import model.JoinData;
 import model.UserData;
@@ -20,6 +21,7 @@ import service.UserService;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 
 public class Server {
 
@@ -39,7 +41,7 @@ public class Server {
         javalin.put("/game", this::joinGame);
         javalin.ws("/ws", ws -> {
             ws.onConnect(ctx -> {ctx.enableAutomaticPings(); System.out.println("WebSocket connected!");});
-            ws.onMessage(ctx -> ctx.send("WebSocket Response: " + ctx.message()));
+            ws.onMessage(this::handleMessage);
             ws.onClose(ctx -> System.out.println("WebSocket closed."));
         });
 
@@ -54,6 +56,15 @@ public class Server {
         }
         this.userService = new UserService(access);
         this.gameService = new GameService(access);
+    }
+
+    private void handleMessage(WsMessageContext ctx)
+    {
+        if(Objects.equals(ctx.message(), "Pong!"))
+        {
+            ctx.send("Pong!");
+            return;
+        }
     }
 
     public int run(int desiredPort) {

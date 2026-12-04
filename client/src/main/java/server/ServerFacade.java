@@ -1,10 +1,12 @@
 package server;
 
+import client.NotificationManager;
 import com.google.gson.Gson;
 import exceptions.ResponseException;
 import model.*;
 import requests.*;
 import results.*;
+import websocket.WebsocketFacade;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -17,8 +19,12 @@ public class ServerFacade
 {
     private final HttpClient client = HttpClient.newHttpClient();
     private final String url;
+    private final WebsocketFacade websocketFacade;
 
-    public ServerFacade(int port) { url = "http://localhost:" + port; }
+    public ServerFacade(int port, NotificationManager notifier) throws ResponseException {
+        url = "http://localhost:" + port;
+        websocketFacade = new WebsocketFacade(url, notifier);
+    }
 
     public LoginResult registerUser(RegisterRequest registerRequest) throws ResponseException
     {
@@ -147,4 +153,11 @@ public class ServerFacade
         return status / 100 == 2;
     }
     private String getBodyMessage(String body) { return new Gson().fromJson(body, HashMap.class).get("message").toString(); }
+
+    // websocket shit
+
+    public void pingPong() throws ResponseException
+    {
+        websocketFacade.pingPong();
+    }
 }

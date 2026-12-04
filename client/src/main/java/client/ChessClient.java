@@ -62,6 +62,7 @@ public class ChessClient
         statement = params[0].toLowerCase(); // ignore case
         switch(statement)
         {
+            case "ping" -> pingPong();
             case "observe" -> observeGame(params);
             case "join" -> joinGame(params); // subtract 1 to account for zero-indexing
             case "list" -> listGames(params);
@@ -75,6 +76,11 @@ public class ChessClient
             case "redraw" -> { checkParamAmount(0, params); redrawBoard(); }
             default -> System.out.println("Input '" + statement + "' not recognized! Please try again.");
         }
+    }
+
+    private void pingPong() throws ResponseException
+    {
+        server.pingPong();
     }
 
     private void registerUser(String[] params) throws ResponseException

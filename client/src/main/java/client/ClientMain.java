@@ -12,7 +12,7 @@ public class ClientMain {
         try
         {
             int port = 8080;
-            new ChessClient(new ServerFacade(port)).signedOutMenu();
+            new ChessClient(new ServerFacade(port, new NotificationManager())).signedOutMenu();
         } catch (ResponseException ex)
         {
             System.out.println("Unable to start server: " + ex.getMessage());
