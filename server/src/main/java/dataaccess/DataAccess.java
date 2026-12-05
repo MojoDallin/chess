@@ -15,10 +15,6 @@ public interface DataAccess {
     LoginResult registerUser(RegisterRequest registerRequest) throws ResponseException;
     int createNewGame(GameData data, String token) throws ResponseException;
 
-    void updateGame();
-
-    void updateGame(GameData oldData, GameData newData, String token) throws ResponseException;
-
     void updateGame(int gameId, GameData newData, String token) throws ResponseException;
 
     // read functions

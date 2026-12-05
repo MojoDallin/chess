@@ -87,15 +87,6 @@ public class MySqlDataAccess implements DataAccess
         return -1;
     }
 
-    @Override
-    public void updateGame() {
-
-    }
-
-    @Override
-    public void updateGame(GameData oldData, GameData newData, String token) throws ResponseException {
-
-    }
 
     @Override
     public void updateGame(int gameId, GameData newData, String token) throws ResponseException
