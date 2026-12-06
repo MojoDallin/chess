@@ -83,10 +83,15 @@ public class Server {
         String message = ctx.message();
         UserGameCommand command = new Gson().fromJson(message, UserGameCommand.class);
         SessionConnection sessionConnection = new SessionConnection(ctx.session);
-        switch(command.getCommandType())
+        try {
+            switch (command.getCommandType()) {
+                case CONNECT -> connectUser(command, sessionConnection);
+                case MAKE_MOVE -> makeMove(new Gson().fromJson(message, MakeMoveCommand.class), sessionConnection);
+            }
+        } catch (Exception ex)
         {
-            case CONNECT -> connectUser(command, sessionConnection);
-            case MAKE_MOVE -> makeMove(new Gson().fromJson(message, MakeMoveCommand.class), sessionConnection);
+            ErrorMessage error = new ErrorMessage(ServerMessage.ServerMessageType.ERROR, ex.getMessage());
+            sessionConnection.sendMessage(new Gson().toJson(error));
         }
     }
 
@@ -142,11 +147,21 @@ public class Server {
             {
                 String message = data.game().getTeamTurn() + " moved piece " + data.game().getBoard().getPiece(command.getChessMove().getStartPosition());
                 message += " to position " + command.getChessMove().getEndPosition().getRow();
-                message += new String(letters).charAt(command.getChessMove().getEndPosition().getColumn());
+                message += new String(letters).charAt(command.getChessMove().getEndPosition().getColumn() - 1);
                 data.game().makeMove(command.getChessMove());
                 gameService.updateGame(data.gameID(), data, command.getAuthToken());
                 mapper.broadcastMessage(sessionConnection, data.gameID(), message);
                 mapper.redrawBoardForAll(data.gameID());
+                if(data.game().isInCheck(ChessGame.TeamColor.WHITE) || data.game().isInCheck(ChessGame.TeamColor.BLACK))
+                {
+                    String check = data.game().isInCheck(ChessGame.TeamColor.WHITE) ? "White" : "Black";
+                    check += " has been put in check!";
+                    if(data.game().isInCheckmate(ChessGame.TeamColor.WHITE) || data.game().isInCheckmate(ChessGame.TeamColor.BLACK))
+                    {
+                        check = check.substring(0, check.length() - 1) + "mate!";
+                    }
+                    mapper.broadcastMessage(null, data.gameID(), check);
+                }
             } catch (InvalidMoveException ex)
             {
                 sessionConnection.sendMessage(new Gson().toJson(new ErrorMessage(ServerMessage.ServerMessageType.ERROR, "Invalid move!")));
