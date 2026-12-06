@@ -121,7 +121,7 @@ public class Server {
             ErrorMessage wrongTurn = new ErrorMessage(ServerMessage.ServerMessageType.ERROR, "It is not your turn!");
             if(data.game() == null)
             {
-                return;
+                data = new GameData(data.gameID(), data.whiteUsername(), data.blackUsername(), data.gameName(), new ChessGame());
             }
             if(data.whiteUsername().equals(username) && data.game().getTeamTurn() == ChessGame.TeamColor.BLACK)
             {
@@ -139,7 +139,6 @@ public class Server {
             }
             try
             {
-
                 String message = data.game().getTeamTurn() + " moved piece " + data.game().getBoard().getPiece(command.getChessMove().getStartPosition());
                 message += " to position " + command.getChessMove().getEndPosition().getRow();
                 message += new String(letters).indexOf(command.getChessMove().getEndPosition().getColumn());
