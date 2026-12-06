@@ -97,9 +97,10 @@ public class MySqlDataAccess implements DataAccess
         }
         if(isAuthorized(token))
         {
-            String statement = "UPDATE games SET gameData = '" + new Gson().toJson(newData.game());
-            statement += "' WHERE id=" + gameId;
-            updateDatabase(statement);
+            String statement = "UPDATE games SET whiteUsername=?, blackUsername=?, gameName=?, gameData=?";
+            statement += " WHERE id=" + gameId;
+            String json = new Gson().toJson(newData.game());
+            updateDatabase(statement, newData.whiteUsername(), newData.blackUsername(), newData.gameName(), json);
         }
     }
 

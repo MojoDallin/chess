@@ -182,4 +182,10 @@ public class ServerFacade
         UserGameCommand resign = new UserGameCommand(UserGameCommand.CommandType.RESIGN, token, id);
         websocketFacade.send(resign);
     }
+
+    public void leaveGame(String token, int id) throws ResponseException
+    {
+        UserGameCommand leave = new UserGameCommand(UserGameCommand.CommandType.LEAVE, token, id);
+        websocketFacade.send(leave);
+    }
 }

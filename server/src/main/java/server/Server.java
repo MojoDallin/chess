@@ -88,6 +88,7 @@ public class Server {
                 case CONNECT -> connectUser(command, sessionConnection);
                 case MAKE_MOVE -> makeMove(new Gson().fromJson(message, MakeMoveCommand.class), sessionConnection);
                 case RESIGN -> resign(command, sessionConnection);
+                case LEAVE -> leave(command, sessionConnection);
             }
         } catch (Exception ex)
         {
@@ -206,6 +207,34 @@ public class Server {
         }
         ErrorMessage isObserver = new ErrorMessage(ServerMessage.ServerMessageType.ERROR, "You are not a part of this game!");
         sessionConnection.sendMessage(new Gson().toJson(isObserver));
+    }
+
+    private void leave(UserGameCommand command, SessionConnection sessionConnection) throws IOException, ResponseException
+    {
+        GameData data = gameService.getGames(command.getAuthToken()).get(command.getGameID());
+        String username = userService.findUsernameByAuthToken(command.getAuthToken());
+        boolean playerChanged = false;
+        if(data.game() == null)
+        {
+            data = new GameData(data.gameID(), data.whiteUsername(), data.blackUsername(), data.gameName(), new ChessGame());
+        }
+        if(data.whiteUsername() != null && data.whiteUsername().equals(username))
+        {
+            data = new GameData(data.gameID(), null, data.blackUsername(), data.gameName(), data.game());
+            playerChanged = true;
+        }
+        else if(data.blackUsername() != null && data.blackUsername().equals(username))
+        {
+            data = new GameData(data.gameID(), data.whiteUsername(), null, data.gameName(), data.game());
+            playerChanged = true;
+        }
+        if(playerChanged)
+        {
+            gameService.updateGame(data.gameID(), data, command.getAuthToken());
+        }
+
+        mapper.removeObserver(data.gameID(), sessionConnection);
+        mapper.broadcastMessage(null, data.gameID(), username + " has left.");
     }
 
     public int run(int desiredPort) {

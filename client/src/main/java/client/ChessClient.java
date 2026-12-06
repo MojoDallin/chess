@@ -71,7 +71,7 @@ public class ChessClient
             case "register" -> registerUser(params);
             case "help" -> printHelp(params);
             case "quit" -> { checkParamAmount(0, params); curState = State.QUIT; }
-            case "leave" -> { checkParamAmount(0, params); curState = State.LOGGED_IN; }
+            case "leave" -> leaveGame();
             case "redraw" -> { checkParamAmount(0, params); redrawBoard(); }
             default -> System.out.println("Input '" + statement + "' not recognized! Please try again.");
         }
@@ -116,6 +116,18 @@ public class ChessClient
             {
                 server.resignGame(authToken, gameId, playerColor);
             }
+        }
+        else
+        {
+            System.out.println("You are not in a game!");
+        }
+    }
+
+    private void leaveGame() throws ResponseException
+    {
+        if(curState == State.IN_GAME)
+        {
+            server.leaveGame(authToken, gameId);
         }
         else
         {
