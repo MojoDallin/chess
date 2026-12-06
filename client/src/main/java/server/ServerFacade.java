@@ -1,7 +1,6 @@
 package server;
 
 import chess.ChessMove;
-import websocket.NotificationManager;
 import com.google.gson.Gson;
 import exceptions.ResponseException;
 import model.*;
@@ -25,9 +24,9 @@ public class ServerFacade
     private final String url;
     private final WebsocketFacade websocketFacade;
 
-    public ServerFacade(int port, NotificationManager notifier) throws ResponseException {
+    public ServerFacade(int port) throws ResponseException {
         url = "http://localhost:" + port;
-        websocketFacade = new WebsocketFacade(url, notifier);
+        websocketFacade = new WebsocketFacade(url);
     }
 
     public LoginResult registerUser(RegisterRequest registerRequest) throws ResponseException

@@ -150,7 +150,8 @@ public class Server {
             }
             try
             {
-                String message = data.game().getTeamTurn() + " moved piece " + data.game().getBoard().getPiece(command.getChessMove().getStartPosition());
+                String message = data.game().getTeamTurn().toString();
+                message += " moved piece " + data.game().getBoard().getPiece(command.getChessMove().getStartPosition());
                 message += " to position " + command.getChessMove().getEndPosition().getRow();
                 message += new String(letters).charAt(command.getChessMove().getEndPosition().getColumn() - 1);
                 data.game().makeMove(command.getChessMove());
@@ -176,7 +177,8 @@ public class Server {
         }
         else
         {
-            sessionConnection.sendMessage(new Gson().toJson(new ErrorMessage(ServerMessage.ServerMessageType.ERROR, "You are not a player in this game!")));
+            ErrorMessage notAPlayer = new ErrorMessage(ServerMessage.ServerMessageType.ERROR, "You are not a player in this game!");
+            sessionConnection.sendMessage(new Gson().toJson(notAPlayer));
         }
     }
 
@@ -312,8 +314,10 @@ public class Server {
         try
         {
             valid = gameService.getGames(authToken).size() >= gameId;
-            if (!valid) {
-                session.sendMessage(new Gson().toJson(new ErrorMessage(ServerMessage.ServerMessageType.ERROR, "Error: Game " + gameId + " does not exist")));
+            if (!valid)
+            {
+                ErrorMessage invalidGame = new ErrorMessage(ServerMessage.ServerMessageType.ERROR, "Error: Game " + gameId + " does not exist!");
+                session.sendMessage(new Gson().toJson(invalidGame));
             }
         } catch (Exception ex)
         {

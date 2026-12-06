@@ -309,7 +309,7 @@ public class ChessClient
             System.out.println("- redraw: Redraws the current board from your perspective.");
             System.out.println("- leave: Leaves the current game you are playing. Does not forfeit it.");
             System.out.println("- resign: Forfeits and leaves the match.");
-            System.out.println("- legal <COL> <ROW>: Shows all legal moves of the piece located at COL,ROW by highlighting the squares it can move to.");
+            System.out.println("- legal <COL> <ROW>: Shows all legal moves of the piece located at COL,ROW by highlighting squares it can move to.");
             System.out.println(" - move <COL> <ROW> <COL> <ROW>: Moves a piece from the first COL,ROW to the second COL, ROW; if it is valid.");
         }
         System.out.println("- quit: Exits the program. Have a good day!");

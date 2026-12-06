@@ -3,7 +3,6 @@ package client;
 import chess.*;
 import exceptions.ResponseException;
 import server.ServerFacade;
-import websocket.NotificationManager;
 
 public class ClientMain {
     public static void main(String[] args)
@@ -13,7 +12,7 @@ public class ClientMain {
         try
         {
             int port = 8080;
-            new ChessClient(new ServerFacade(port, new NotificationManager())).signedOutMenu();
+            new ChessClient(new ServerFacade(port)).signedOutMenu();
         } catch (ResponseException ex)
         {
             System.out.println("Unable to start server: " + ex.getMessage());

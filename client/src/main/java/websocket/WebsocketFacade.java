@@ -14,16 +14,14 @@ import java.net.URI;
 public class WebsocketFacade extends Endpoint
 {
     Session session;
-    NotificationManager notificationManager;
 
-    public WebsocketFacade(String url, NotificationManager notifier) throws ResponseException
+    public WebsocketFacade(String url) throws ResponseException
     {
         try
         {
             url = url.replace("http", "ws");
             URI uri = new URI(url + "/ws");
             session = ContainerProvider.getWebSocketContainer().connectToServer(this, uri);
-            notificationManager = notifier;
 
             session.addMessageHandler(String.class, message -> {
                 // to do

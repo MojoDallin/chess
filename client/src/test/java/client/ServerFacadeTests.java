@@ -10,7 +10,6 @@ import requests.RegisterRequest;
 import results.LoginResult;
 import server.Server;
 import server.ServerFacade;
-import websocket.NotificationManager;
 
 import java.util.ArrayList;
 
@@ -26,7 +25,7 @@ public class ServerFacadeTests {
         server = new Server();
         var port = server.run(0);
         System.out.println("Started test HTTP server on " + port);
-        facade = new ServerFacade(port, new NotificationManager());
+        facade = new ServerFacade(port);
     }
 
     @BeforeEach
