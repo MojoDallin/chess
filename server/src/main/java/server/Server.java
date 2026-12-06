@@ -89,13 +89,22 @@ public class Server {
         }
     }
 
-    private void connectUser(UserGameCommand command, SessionConnection sessionConnection) throws IOException
+    private void connectUser(UserGameCommand command, SessionConnection sessionConnection) throws IOException, ResponseException
     {
         if(validAuthData(command.getAuthToken(), sessionConnection) && validGameID(command.getAuthToken(), command.getGameID(), sessionConnection))
         {
             LoadGameMessage message = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, command.getGameID());
-            if (mapper.getObserverAmount(command.getGameID()) >= 2) {
+            if (mapper.getObserverAmount(command.getGameID()) >= 2)
+            {
                 mapper.broadcastMessage(sessionConnection, command.getGameID(), "A new observer has joined the game!");
+            }
+            else
+            {
+                String msg = "User " + userService.findUsernameByAuthToken(command.getAuthToken()) + " has joined the game as ";
+                GameData data = gameService.getGames(command.getAuthToken()).get(command.getGameID());
+                String username = userService.findUsernameByAuthToken(command.getAuthToken());
+                msg += data.whiteUsername().equals(username) ? "white!" : "black!";
+                mapper.broadcastMessage(sessionConnection, command.getGameID(), msg);
             }
             mapper.addObserver(command.getGameID(), sessionConnection);
             sessionConnection.sendMessage(new Gson().toJson(message));

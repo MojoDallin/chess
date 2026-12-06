@@ -110,6 +110,11 @@ public class MemoryDataAccess implements DataAccess
     }
 
     @Override
+    public String findUsernameByAuthToken(String token) throws ResponseException {
+        return "";
+    }
+
+    @Override
     public int createNewGame(GameData data, String token) throws ResponseException
     {
         if(data.gameName() == null)
@@ -120,6 +125,11 @@ public class MemoryDataAccess implements DataAccess
         data = new GameData(nextGameID, data.whiteUsername(), data.blackUsername(), data.gameName(), data.game());
         games.put(nextGameID, data);
         return nextGameID;
+    }
+
+    @Override
+    public void updateGame(int gameId, GameData newData, String token) throws ResponseException {
+
     }
 
     @Override

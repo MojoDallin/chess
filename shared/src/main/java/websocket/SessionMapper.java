@@ -31,6 +31,10 @@ public class SessionMapper
 
     public void broadcastMessage(SessionConnection exclude, int gameId, String message)
     {
+        if(gameObservers.get(gameId) == null)
+        {
+            return;
+        }
         for(SessionConnection sessionConnection : gameObservers.get(gameId))
         {
             if(sessionConnection.equals(exclude))
