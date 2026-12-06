@@ -80,12 +80,13 @@ public class Server {
             ctx.send("Pong!");
             return;
         }
-        UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
+        String message = ctx.message();
+        UserGameCommand command = new Gson().fromJson(message, UserGameCommand.class);
         SessionConnection sessionConnection = new SessionConnection(ctx.session);
         switch(command.getCommandType())
         {
             case CONNECT -> connectUser(command, sessionConnection);
-            case MAKE_MOVE -> makeMove(new Gson().fromJson(ctx.message(), MakeMoveCommand.class), sessionConnection);
+            case MAKE_MOVE -> makeMove(new Gson().fromJson(message, MakeMoveCommand.class), sessionConnection);
         }
     }
 
@@ -141,7 +142,7 @@ public class Server {
             {
                 String message = data.game().getTeamTurn() + " moved piece " + data.game().getBoard().getPiece(command.getChessMove().getStartPosition());
                 message += " to position " + command.getChessMove().getEndPosition().getRow();
-                message += new String(letters).indexOf(command.getChessMove().getEndPosition().getColumn());
+                message += new String(letters).charAt(command.getChessMove().getEndPosition().getColumn());
                 data.game().makeMove(command.getChessMove());
                 gameService.updateGame(data.gameID(), data, command.getAuthToken());
                 mapper.broadcastMessage(sessionConnection, data.gameID(), message);
