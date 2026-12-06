@@ -12,20 +12,26 @@ public class ChessGame {
 
     private TeamColor teamTurn;
     private ChessBoard board;
+    private TeamColor winner;
 
     public ChessGame()
     {
         teamTurn = TeamColor.WHITE; // white always starts first
         board = new ChessBoard();
         board.resetBoard();
+        winner = null;
     }
+
+    public boolean gameOver() { return winner != null; }
+
+    public TeamColor getWinner() { return winner; }
+
+    public void setWinner(TeamColor color) { winner = color; }
 
     /**
      * @return Which team's turn it is
      */
-    public TeamColor getTeamTurn() {
-        return teamTurn;
-    }
+    public TeamColor getTeamTurn() { return teamTurn; }
 
     /**
      * Sets which teams turn it is

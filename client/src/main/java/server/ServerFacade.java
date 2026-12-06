@@ -7,11 +7,11 @@ import exceptions.ResponseException;
 import model.*;
 import requests.*;
 import results.*;
-import websocket.SessionMapper;
 import websocket.WebsocketFacade;
 import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
 
+import java.awt.*;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -168,12 +168,18 @@ public class ServerFacade
     public void connectUser(String token, int id) throws ResponseException
     {
         UserGameCommand command = new UserGameCommand(UserGameCommand.CommandType.CONNECT, token, id);
-        websocketFacade.connectUser(command);
+        websocketFacade.send(command);
     }
 
     public void makeMove(String token, int id, ChessMove move) throws ResponseException
     {
         MakeMoveCommand command = new MakeMoveCommand(UserGameCommand.CommandType.MAKE_MOVE, token, id, move);
-        websocketFacade.makeMove(command);
+        websocketFacade.send(command);
+    }
+
+    public void resignGame(String token, int id, Color playerColor) throws ResponseException
+    {
+        UserGameCommand resign = new UserGameCommand(UserGameCommand.CommandType.RESIGN, token, id);
+        websocketFacade.send(resign);
     }
 }

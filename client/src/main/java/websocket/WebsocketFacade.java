@@ -67,18 +67,7 @@ public class WebsocketFacade extends Endpoint
         }
     }
 
-    public void connectUser(UserGameCommand command) throws ResponseException
-    {
-        try
-        {
-            session.getBasicRemote().sendText(new Gson().toJson(command));
-        } catch (Exception ex)
-        {
-            throw new ResponseException(500, "Websocket Error: " + ex.getMessage());
-        }
-    }
-
-    public void makeMove(MakeMoveCommand command) throws ResponseException
+    public void send(UserGameCommand command) throws ResponseException
     {
         try
         {

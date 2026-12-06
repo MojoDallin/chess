@@ -61,6 +61,7 @@ public class ChessClient
         {
             case "ping" -> pingPong();
             case "move" -> makeMove(params);
+            case "resign" -> resignGame();
             case "observe" -> observeGame(params);
             case "join" -> joinGame(params); // subtract 1 to account for zero-indexing
             case "list" -> listGames(params);
@@ -102,6 +103,23 @@ public class ChessClient
             {
                 throw new ResponseException(500, "Error: invalid row/column");
             }
+        }
+    }
+
+    private void resignGame() throws ResponseException
+    {
+        if(curState == State.IN_GAME)
+        {
+            System.out.println("Do you really want to resign? y if yes, n if no.");
+            String option = new Scanner(System.in).nextLine();
+            if (option.equalsIgnoreCase("y"))
+            {
+                server.resignGame(authToken, gameId, playerColor);
+            }
+        }
+        else
+        {
+            System.out.println("You are not in a game!");
         }
     }
 
