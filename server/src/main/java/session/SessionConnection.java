@@ -1,4 +1,4 @@
-package websocket;
+package session;
 
 import org.eclipse.jetty.websocket.api.Session;
 
