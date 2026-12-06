@@ -31,6 +31,7 @@ public class WebsocketFacade extends Endpoint
                 switch(msg.getServerMessageType())
                 {
                     case NOTIFICATION -> notification(message);
+                    case LOAD_GAME -> loadGame(message);
                 }
             });
 
@@ -47,6 +48,12 @@ public class WebsocketFacade extends Endpoint
     {
         NotificationMessage message = new Gson().fromJson(json, NotificationMessage.class);
         System.out.println(message.getMessage());
+    }
+
+    public void loadGame(String json)
+    {
+        LoadGameMessage message = new Gson().fromJson(json, LoadGameMessage.class);
+        System.out.println("game" + message.getGame());
     }
 
     public void pingPong() throws ResponseException

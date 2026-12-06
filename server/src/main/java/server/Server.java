@@ -119,6 +119,10 @@ public class Server {
         {
             char[] letters = {'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'};
             ErrorMessage wrongTurn = new ErrorMessage(ServerMessage.ServerMessageType.ERROR, "It is not your turn!");
+            if(data.game() == null)
+            {
+                return;
+            }
             if(data.whiteUsername().equals(username) && data.game().getTeamTurn() == ChessGame.TeamColor.BLACK)
             {
                 sessionConnection.sendMessage(new Gson().toJson(wrongTurn));
@@ -142,6 +146,7 @@ public class Server {
                 data.game().makeMove(command.getChessMove());
                 gameService.updateGame(data.gameID(), data, command.getAuthToken());
                 mapper.broadcastMessage(sessionConnection, data.gameID(), message);
+                mapper.redrawBoardForAll(data.gameID());
             } catch (InvalidMoveException ex)
             {
                 sessionConnection.sendMessage(new Gson().toJson(new ErrorMessage(ServerMessage.ServerMessageType.ERROR, "Invalid move!")));

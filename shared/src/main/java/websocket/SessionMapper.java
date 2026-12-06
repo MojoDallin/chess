@@ -1,6 +1,7 @@
 package websocket;
 
 import com.google.gson.Gson;
+import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
 
@@ -53,6 +54,25 @@ public class SessionMapper
            {
                gameObservers.get(gameId).remove(sessionConnection);
            }
+        }
+    }
+
+    public void redrawBoardForAll(int gameId)
+    {
+        for(SessionConnection sessionConnection : gameObservers.get(gameId))
+        {
+            if(!sessionConnection.isOpen())
+            {
+                gameObservers.get(gameId).remove(sessionConnection);
+                continue;
+            }
+            try
+            {
+                sessionConnection.sendMessage(new Gson().toJson(new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, gameId)));
+            } catch (Exception ex)
+            {
+                gameObservers.get(gameId).remove(sessionConnection);
+            }
         }
     }
 }
