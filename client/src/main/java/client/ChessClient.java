@@ -97,7 +97,8 @@ public class ChessClient
                 int col = new String(letters).indexOf(params[1]) + 1;
                 ChessPosition position = new ChessPosition(9 - Integer.parseInt(params[2]), col);
                 GameData data = server.listGames(authToken).get(gameId);
-                Collection<ChessMove> moves = data.game().getBoard().getPiece(position).pieceMoves(data.game().getBoard(), position);
+                Collection<ChessMove> moves = data.game().validMoves(position);
+                //Collection<ChessMove> moves = data.game().getBoard().getPiece(position).pieceMoves(data.game().getBoard(), position);
                 redrawBoard(gameId, moves);
             } catch (Exception ex)
             {
@@ -127,31 +128,16 @@ public class ChessClient
                 ChessPiece.PieceType promotion = null;
                 if(pieceMoving.getPieceType() == ChessPiece.PieceType.PAWN)
                 {
-                    boolean canPromote = false;
                     String promotionMsg = "Promotion time! Type Q, R, N, B to promote it to either a queen, rook, knight, or bishop: ";
                     if (end.getRow() == 1 && playerColor == Color.BLACK) // black: 1, white: 8
                     {
                         System.out.print(promotionMsg);
-                        canPromote = true;
-                    } else if (end.getRow() == 8 && playerColor == Color.WHITE)
+                        promotion = handlePromotion();
+                    }
+                    else if (end.getRow() == 8 && playerColor == Color.WHITE)
                     {
                         System.out.println(promotionMsg);
-                        canPromote = true;
-                    }
-                    if(canPromote)
-                    {
-                        Scanner scanner = new Scanner(System.in);
-                        while(promotion == null)
-                        {
-                            switch(scanner.nextLine().toUpperCase())
-                            {
-                                case "Q" -> promotion = ChessPiece.PieceType.QUEEN;
-                                case "R" -> promotion = ChessPiece.PieceType.ROOK;
-                                case "N" -> promotion = ChessPiece.PieceType.KNIGHT;
-                                case "B" -> promotion = ChessPiece.PieceType.BISHOP;
-                                default -> System.out.println("Input not recognized, please try again!");
-                            }
-                        }
+                        promotion = handlePromotion();
                     }
                 }
                 server.makeMove(authToken, gameId + 1, new ChessMove(start, end, promotion));
@@ -163,6 +149,22 @@ public class ChessClient
         else
         {
             throw new ResponseException(500, "Error: not currently in a game");
+        }
+    }
+
+    private ChessPiece.PieceType handlePromotion()
+    {
+        Scanner scanner = new Scanner(System.in);
+        while(true)
+        {
+            switch(scanner.nextLine().toUpperCase())
+            {
+                case "Q" -> { return ChessPiece.PieceType.QUEEN; }
+                case "R" -> { return ChessPiece.PieceType.ROOK; }
+                case "N" -> { return ChessPiece.PieceType.KNIGHT;}
+                case "B" -> { return ChessPiece.PieceType.BISHOP; }
+                default -> System.out.println("Input not recognized, please try again!");
+            }
         }
     }
 
@@ -394,7 +396,7 @@ public class ChessClient
         }
         char[] letters = {'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'};
         byte[] numbers = {8, 7, 6, 5, 4, 3, 2, 1};
-        if(Objects.equals(color, "white"))
+        if(Objects.equals(color, "black"))
         {
             board = rotateBoard(board);
             letters = new char[]{'h', 'g', 'f', 'e', 'd', 'c', 'b', 'a'};

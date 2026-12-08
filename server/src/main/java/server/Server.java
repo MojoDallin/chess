@@ -245,7 +245,7 @@ public class Server {
         }
 
         mapper.removeObserver(data.gameID(), sessionConnection);
-        mapper.broadcastMessage(sessionConnection, data.gameID() + 1, username + " has left.");
+        mapper.broadcastMessage(sessionConnection, data.gameID() + 1, username + (playerChanged ? " (player)" : " (observer)") + " has left.");
     }
 
     public int run(int desiredPort) {
