@@ -1,6 +1,7 @@
 package server;
 
 import chess.ChessMove;
+import client.ChessClient;
 import com.google.gson.Gson;
 import exceptions.ResponseException;
 import model.*;
@@ -26,8 +27,10 @@ public class ServerFacade
 
     public ServerFacade(int port) throws ResponseException {
         url = "http://localhost:" + port;
-        websocketFacade = new WebsocketFacade(url);
+        websocketFacade = new WebsocketFacade(this, url);
     }
+
+    public void setChessClient(ChessClient chessClient) { websocketFacade.setChessClient(chessClient); }
 
     public LoginResult registerUser(RegisterRequest registerRequest) throws ResponseException
     {

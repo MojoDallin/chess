@@ -10,6 +10,8 @@ import server.ServerFacade;
 
 import java.awt.*;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 import java.util.Objects;
 import java.util.Scanner;
 
@@ -28,6 +30,7 @@ public class ChessClient
     public ChessClient(ServerFacade server)
     {
         this.server = server;
+        server.setChessClient(this);
     }
 
     public void signedOutMenu() throws ResponseException
@@ -53,13 +56,18 @@ public class ChessClient
         }
     }
 
+    public void printPrompt()
+    {
+        System.out.print(RESET_TEXT_COLOR + curState + " >>> " + SET_TEXT_COLOR_GREEN);
+    }
+
     private void parseStatement(String statement) throws ResponseException
     {
         String[] params = statement.split(" ");
         statement = params[0].toLowerCase(); // ignore case
         switch(statement)
         {
-            case "ping" -> pingPong();
+            case "legal" -> showLegal(params);
             case "move" -> makeMove(params);
             case "resign" -> resignGame();
             case "observe" -> observeGame(params);
@@ -72,14 +80,34 @@ public class ChessClient
             case "help" -> printHelp(params);
             case "quit" -> { checkParamAmount(0, params); curState = State.QUIT; }
             case "leave" -> leaveGame();
-            case "redraw" -> { checkParamAmount(0, params); redrawBoard(); }
+            case "redraw" -> { checkParamAmount(0, params); redrawBoard(gameId, null); }
             default -> System.out.println("Input '" + statement + "' not recognized! Please try again.");
         }
+
     }
 
-    private void pingPong() throws ResponseException
+    private void showLegal(String[] params) throws ResponseException
     {
-        server.pingPong();
+        if(curState == State.IN_GAME)
+        {
+            char[] letters = {'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'};
+            checkParamAmount(2, params);
+            try
+            {
+                int col = new String(letters).indexOf(params[1]) + 1;
+                ChessPosition position = new ChessPosition(9 - Integer.parseInt(params[2]), col);
+                GameData data = server.listGames(authToken).get(gameId);
+                Collection<ChessMove> moves = data.game().getBoard().getPiece(position).pieceMoves(data.game().getBoard(), position);
+                redrawBoard(gameId, moves);
+            } catch (Exception ex)
+            {
+                throw new ResponseException(500, "Error: invalid row/column");
+            }
+        }
+        else
+        {
+            System.out.println("You are not in a game!");
+        }
     }
 
     private void makeMove(String[] params) throws ResponseException
@@ -87,22 +115,22 @@ public class ChessClient
         if(curState == State.IN_GAME)
         {
             char[] letters = {'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'};
-            if(playerColor == Color.BLACK)
-            {
-                letters = new char[]{'h', 'g', 'f', 'e', 'd', 'c', 'b', 'a'};
-            }
             checkParamAmount(4, params);
             try
             {
-                int col1 = new String(letters).indexOf(params[2]);
-                int col2 = new String(letters).indexOf(params[4]);
-                ChessPosition start = new ChessPosition(Integer.parseInt(params[1]), col1);
-                ChessPosition end = new ChessPosition(Integer.parseInt(params[3]), col2);
-                server.makeMove(authToken, gameId, new ChessMove(start, end, null));
+                int col1 = new String(letters).indexOf(params[1]) + 1;
+                int col2 = new String(letters).indexOf(params[3]) + 1;
+                ChessPosition start = new ChessPosition(9 - Integer.parseInt(params[2]), col1);
+                ChessPosition end = new ChessPosition(9 - Integer.parseInt(params[4]), col2);
+                server.makeMove(authToken, gameId + 1, new ChessMove(start, end, null));
             } catch (Exception ex)
             {
                 throw new ResponseException(500, "Error: invalid row/column");
             }
+        }
+        else
+        {
+            throw new ResponseException(500, "Error: not currently in a game");
         }
     }
 
@@ -114,12 +142,12 @@ public class ChessClient
             String option = new Scanner(System.in).nextLine();
             if (option.equalsIgnoreCase("y"))
             {
-                server.resignGame(authToken, gameId, playerColor);
+                server.resignGame(authToken, gameId + 1, playerColor);
             }
         }
         else
         {
-            System.out.println("You are not in a game!");
+            throw new ResponseException(500, "Error: not currently in a game");
         }
     }
 
@@ -127,11 +155,12 @@ public class ChessClient
     {
         if(curState == State.IN_GAME)
         {
-            server.leaveGame(authToken, gameId);
+            server.leaveGame(authToken, gameId + 1);
+            curState = State.LOGGED_IN;
         }
         else
         {
-            System.out.println("You are not in a game!");
+            throw new ResponseException(500, "Error: not currently in a game");
         }
     }
 
@@ -243,8 +272,8 @@ public class ChessClient
                 curState = State.IN_GAME;
                 playerColor = color.equals("white") ? Color.WHITE : Color.BLACK;
                 gameId = id - 1;
-                drawChessBoard(server.listGames(authToken).get(gameId).game(), color);
-                server.connectUser(authToken, gameId);
+                //drawChessBoard(server.listGames(authToken).get(gameId).game(), color);
+                server.connectUser(authToken, gameId + 1);
             }
         }
         else
@@ -274,8 +303,9 @@ public class ChessClient
             {
                 throw new ResponseException(500, "Error: game ID " + (num + 1) + " does not exist");
             }
-            drawChessBoard(data.game(), "white"); // default is from white's perspective
-            server.connectUser(authToken, num);
+            server.connectUser(authToken, num + 1);
+            gameId = num;
+            curState = State.IN_GAME;
         }
         else
         {
@@ -283,9 +313,9 @@ public class ChessClient
         }
     }
 
-    private void redrawBoard() throws ResponseException
+    public void redrawBoard(int id, Collection<ChessMove> legalMoves) throws ResponseException
     {
-        drawChessBoard(server.listGames(authToken).get(gameId).game(), String.valueOf(playerColor));
+        drawChessBoard(server.listGames(authToken).get(id).game(), playerColor == Color.WHITE ? "white" : "black", legalMoves);
     }
 
     private void printHelp(String[] params) throws ResponseException
@@ -307,27 +337,39 @@ public class ChessClient
         else
         {
             System.out.println("- redraw: Redraws the current board from your perspective.");
-            System.out.println("- leave: Leaves the current game you are playing. Does not forfeit it.");
-            System.out.println("- resign: Forfeits and leaves the match.");
+            System.out.println("- leave: Leaves the current game if you are playing. Does not forfeit it.");
+            System.out.println("- resign: Forfeits and leaves the match if you are a a part of it.");
             System.out.println("- legal <COL> <ROW>: Shows all legal moves of the piece located at COL,ROW by highlighting squares it can move to.");
-            System.out.println(" - move <COL> <ROW> <COL> <ROW>: Moves a piece from the first COL,ROW to the second COL, ROW; if it is valid.");
+            System.out.println("- move <COL> <ROW> <COL> <ROW>: Moves a piece from the first COL,ROW to the second COL, ROW; if it is valid.");
         }
         System.out.println("- quit: Exits the program. Have a good day!");
         System.out.println("- help: Prints these messages. Changes depending on if you're logged in or not, or currently in a game.");
     }
 
-    private void drawChessBoard(ChessGame boardData, String color)
+    private void drawChessBoard(ChessGame boardData, String color, Collection<ChessMove> collection)
     {
+        System.out.println("\n");
         ChessBoard board = boardData.getBoard();
         String[] colorSequences = {SET_TEXT_COLOR_BLUE, SET_TEXT_COLOR_RED};
+        List<ChessPosition> legalPositions = new ArrayList<>(List.of());
+        List<ChessMove> legalMoves = collection == null ? null : new ArrayList<>(collection);
+        if(legalMoves != null)
+        {
+            for (ChessMove move : legalMoves)
+            {
+                legalPositions.add(new ChessPosition(move.getEndPosition().getRow(), move.getEndPosition().getColumn(), null));
+            }
+        }
         char[] letters = {'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'};
         byte[] numbers = {8, 7, 6, 5, 4, 3, 2, 1};
-        if(Objects.equals(color, "black"))
+        if(Objects.equals(color, "white"))
         {
             board = rotateBoard(board);
             letters = new char[]{'h', 'g', 'f', 'e', 'd', 'c', 'b', 'a'};
             numbers = new byte[]{1, 2, 3, 4, 5, 6, 7, 8};
+            legalPositions.replaceAll(chessPosition -> new ChessPosition(7 - chessPosition.getRow(), 7 - chessPosition.getColumn()));
         }
+
         for(int i = 0; i < 10; i++)
         {
             if(i == 0 || i == 9)
@@ -349,7 +391,7 @@ public class ChessClient
                     if(j > 0 && j < 9)
                     {
                         ChessPiece piece = board.getPositionAt(i, j).getCurrentPiece();
-                        printBGColor(j + i);
+                        printBGColor(i, j, !legalPositions.isEmpty() && legalPositions.contains(new ChessPosition(i, j, null)));
                         extraSpaces -= printPiece(piece, colorSequences); // proper offsets
                     }
                     else
@@ -368,9 +410,21 @@ public class ChessClient
         }
     }
 
-    private void printBGColor(int num)
+    private void printBGColor(int row, int col, boolean legal)
     {
-        if(num % 2 == 1)
+        int added = row + col;
+        if(legal)
+        {
+            if(added % 2 == 1)
+            {
+                System.out.print(SET_BG_COLOR_DARK_GREEN);
+            }
+            else
+            {
+                System.out.print(SET_BG_COLOR_GREEN);
+            }
+        }
+        else if(added % 2 == 1)
         {
             System.out.print(SET_BG_COLOR_BLACK);
         }
@@ -381,7 +435,7 @@ public class ChessClient
     }
 
     private int printPiece(ChessPiece piece, String[] colors)
-    {
+    { // white is RED, black is BLUE
         if(piece != null)
         {
             System.out.print(SET_TEXT_BOLD);

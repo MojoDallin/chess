@@ -99,19 +99,21 @@ public class Server {
         if(validAuthData(command.getAuthToken(), sessionConnection) && validGameID(command.getAuthToken(), command.getGameID(), sessionConnection))
         {
             LoadGameMessage message = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, command.getGameID());
-            if (mapper.getObserverAmount(command.getGameID()) >= 2)
+            GameData data = gameService.getGames(command.getAuthToken()).get(command.getGameID());
+            String username = userService.findUsernameByAuthToken(command.getAuthToken());
+            if(data.whiteUsername() != null && data.whiteUsername().equals(username))
             {
-                mapper.broadcastMessage(sessionConnection, command.getGameID(), "A new observer has joined the game!");
+                mapper.broadcastMessage(sessionConnection, command.getGameID() + 1, username + " has joined as white!");
+            }
+            else if(data.blackUsername() != null && data.blackUsername().equals(username))
+            {
+                mapper.broadcastMessage(sessionConnection, command.getGameID() + 1, username + " has joined the game as black!");
             }
             else
             {
-                String msg = "User " + userService.findUsernameByAuthToken(command.getAuthToken()) + " has joined the game as ";
-                GameData data = gameService.getGames(command.getAuthToken()).get(command.getGameID());
-                String username = userService.findUsernameByAuthToken(command.getAuthToken());
-                msg += data.whiteUsername().equals(username) ? "white!" : "black!";
-                mapper.broadcastMessage(sessionConnection, command.getGameID(), msg);
+                mapper.broadcastMessage(sessionConnection, command.getGameID() + 1, username + " has begun observing the game!");
             }
-            mapper.addObserver(command.getGameID(), sessionConnection);
+            mapper.addObserver(command.getGameID() + 1, sessionConnection);
             sessionConnection.sendMessage(new Gson().toJson(message));
         }
     }
@@ -120,7 +122,9 @@ public class Server {
     {
         GameData data = gameService.getGames(command.getAuthToken()).get(command.getGameID());
         String username = userService.findUsernameByAuthToken(command.getAuthToken());
-        if(data.whiteUsername().equals(username) || data.blackUsername().equals(username))
+        boolean whiteUser = data.whiteUsername() != null && data.whiteUsername().equals(username);
+        boolean blackUser = data.blackUsername() != null && data.blackUsername().equals(username);
+        if(whiteUser || blackUser)
         {
             char[] letters = {'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'};
             if(data.game() == null)
@@ -134,14 +138,13 @@ public class Server {
                 return;
             }
             ErrorMessage wrongTurn = new ErrorMessage(ServerMessage.ServerMessageType.ERROR, "It is not your turn!");
-            if(data.whiteUsername().equals(username) && data.game().getTeamTurn() == ChessGame.TeamColor.BLACK)
+            if(whiteUser && data.game().getTeamTurn() == ChessGame.TeamColor.BLACK)
             {
                 sessionConnection.sendMessage(new Gson().toJson(wrongTurn));
                 return;
             }
-            else if(data.blackUsername().equals(username))
+            if(data.blackUsername() != null && data.blackUsername().equals(username))
             {
-                letters = new char[]{'h', 'g', 'f', 'e', 'd', 'c', 'b', 'a'};
                 if(data.game().getTeamTurn() == ChessGame.TeamColor.WHITE)
                 {
                     sessionConnection.sendMessage(new Gson().toJson(wrongTurn));
@@ -151,12 +154,13 @@ public class Server {
             try
             {
                 String message = data.game().getTeamTurn().toString();
-                message += " moved piece " + data.game().getBoard().getPiece(command.getChessMove().getStartPosition());
-                message += " to position " + command.getChessMove().getEndPosition().getRow();
-                message += new String(letters).charAt(command.getChessMove().getEndPosition().getColumn() - 1);
+                message += " moved piece at position ";
+                message += new String(letters).charAt(command.getChessMove().getStartPosition().getColumn() - 1) + "-";
+                message += command.getChessMove().getStartPosition().getRow() + " to new position ";
+                message += new String(letters).charAt(command.getChessMove().getEndPosition().getColumn() - 1) + "-";
+                message += command.getChessMove().getEndPosition().getRow();
                 data.game().makeMove(command.getChessMove());
-                mapper.broadcastMessage(sessionConnection, data.gameID(), message);
-                mapper.redrawBoardForAll(data.gameID());
+                mapper.broadcastMessage(sessionConnection, data.gameID() + 1, message);
                 if(data.game().isInCheck(ChessGame.TeamColor.WHITE) || data.game().isInCheck(ChessGame.TeamColor.BLACK))
                 {
                     boolean whiteInCheck = data.game().isInCheck(ChessGame.TeamColor.WHITE);
@@ -166,10 +170,17 @@ public class Server {
                     {
                         check = check.substring(0, check.length() - 1) + "mate!";
                         data.game().setWinner(whiteInCheck ? ChessGame.TeamColor.BLACK : ChessGame.TeamColor.WHITE);
+                        data.game().setGameOverStatus(true);
                     }
-                    mapper.broadcastMessage(null, data.gameID(), check);
+                    mapper.broadcastMessage(null, data.gameID() + 1, check);
+                }
+                if(data.game().isInStalemate(ChessGame.TeamColor.WHITE) || data.game().isInStalemate(ChessGame.TeamColor.BLACK))
+                {
+                    data.game().setGameOverStatus(true);
+                    mapper.broadcastMessage(null, data.gameID() + 1, "The game is in stalemate!");
                 }
                 gameService.updateGame(data.gameID(), data, command.getAuthToken());
+                mapper.redrawBoardForAll(data.gameID() + 1);
             } catch (InvalidMoveException ex)
             {
                 sessionConnection.sendMessage(new Gson().toJson(new ErrorMessage(ServerMessage.ServerMessageType.ERROR, "Invalid move!")));
@@ -200,8 +211,9 @@ public class Server {
                 return;
             }
             data.game().setWinner(resigner == ChessGame.TeamColor.BLACK ? ChessGame.TeamColor.WHITE : ChessGame.TeamColor.BLACK);
+            data.game().setGameOverStatus(true);
             gameService.updateGame(data.gameID(), data, command.getAuthToken());
-            mapper.broadcastMessage(null, command.getGameID(), resigner + " has resigned the game.");
+            mapper.broadcastMessage(null, command.getGameID() + 1, resigner + " has resigned the game.");
             return;
         }
         ErrorMessage isObserver = new ErrorMessage(ServerMessage.ServerMessageType.ERROR, "You are not a part of this game!");
@@ -222,7 +234,7 @@ public class Server {
             data = new GameData(data.gameID(), null, data.blackUsername(), data.gameName(), data.game());
             playerChanged = true;
         }
-        else if(data.blackUsername() != null && data.blackUsername().equals(username))
+        if(data.blackUsername() != null && data.blackUsername().equals(username))
         {
             data = new GameData(data.gameID(), data.whiteUsername(), null, data.gameName(), data.game());
             playerChanged = true;
@@ -233,7 +245,7 @@ public class Server {
         }
 
         mapper.removeObserver(data.gameID(), sessionConnection);
-        mapper.broadcastMessage(null, data.gameID(), username + " has left.");
+        mapper.broadcastMessage(sessionConnection, data.gameID() + 1, username + " has left.");
     }
 
     public int run(int desiredPort) {

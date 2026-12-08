@@ -15,6 +15,7 @@ public class SessionMapper
 
     public void addObserver(int gameId, SessionConnection sessionConnection)
     {
+        gameId--;
         gameObservers.computeIfAbsent(gameId, k -> new CopyOnWriteArrayList<>()).add(sessionConnection);
     }
 
@@ -27,10 +28,9 @@ public class SessionMapper
         }
     }
 
-    public int getObserverAmount(int gameId) { return gameObservers.get(gameId) == null ? 0 : gameObservers.get(gameId).size(); }
-
     public void broadcastMessage(SessionConnection exclude, int gameId, String message)
     {
+        gameId--;
         if(gameObservers.get(gameId) == null)
         {
             return;
@@ -58,6 +58,7 @@ public class SessionMapper
 
     public void redrawBoardForAll(int gameId)
     {
+        gameId--;
         for(SessionConnection sessionConnection : gameObservers.get(gameId))
         {
             if(!sessionConnection.isOpen())

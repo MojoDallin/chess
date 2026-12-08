@@ -13,16 +13,20 @@ public class ChessGame {
     private TeamColor teamTurn;
     private ChessBoard board;
     private TeamColor winner;
+    private boolean gameOver;
 
     public ChessGame()
     {
         teamTurn = TeamColor.WHITE; // white always starts first
+        gameOver = false;
         board = new ChessBoard();
         board.resetBoard();
         winner = null;
     }
 
-    public boolean gameOver() { return winner != null; }
+    public boolean gameOver() { return gameOver; }
+
+    public void setGameOverStatus(boolean status) { gameOver = status; }
 
     public TeamColor getWinner() { return winner; }
 
