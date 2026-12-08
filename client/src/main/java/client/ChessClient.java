@@ -122,7 +122,39 @@ public class ChessClient
                 int col2 = new String(letters).indexOf(params[3]) + 1;
                 ChessPosition start = new ChessPosition(9 - Integer.parseInt(params[2]), col1);
                 ChessPosition end = new ChessPosition(9 - Integer.parseInt(params[4]), col2);
-                server.makeMove(authToken, gameId + 1, new ChessMove(start, end, null));
+                GameData data = server.listGames(authToken).get(gameId);
+                ChessPiece pieceMoving = data.game().getBoard().getPiece(start);
+                ChessPiece.PieceType promotion = null;
+                if(pieceMoving.getPieceType() == ChessPiece.PieceType.PAWN)
+                {
+                    boolean canPromote = false;
+                    String promotionMsg = "Promotion time! Type Q, R, N, B to promote it to either a queen, rook, knight, or bishop: ";
+                    if (end.getRow() == 1 && playerColor == Color.BLACK) // black: 1, white: 8
+                    {
+                        System.out.print(promotionMsg);
+                        canPromote = true;
+                    } else if (end.getRow() == 8 && playerColor == Color.WHITE)
+                    {
+                        System.out.println(promotionMsg);
+                        canPromote = true;
+                    }
+                    if(canPromote)
+                    {
+                        Scanner scanner = new Scanner(System.in);
+                        while(promotion == null)
+                        {
+                            switch(scanner.nextLine().toUpperCase())
+                            {
+                                case "Q" -> promotion = ChessPiece.PieceType.QUEEN;
+                                case "R" -> promotion = ChessPiece.PieceType.ROOK;
+                                case "N" -> promotion = ChessPiece.PieceType.KNIGHT;
+                                case "B" -> promotion = ChessPiece.PieceType.BISHOP;
+                                default -> System.out.println("Input not recognized, please try again!");
+                            }
+                        }
+                    }
+                }
+                server.makeMove(authToken, gameId + 1, new ChessMove(start, end, promotion));
             } catch (Exception ex)
             {
                 throw new ResponseException(500, "Error: invalid row/column");

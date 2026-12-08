@@ -153,7 +153,7 @@ public class Server {
             }
             try
             {
-                String message = data.game().getTeamTurn().toString();
+                String message = data.game().getTeamTurn().toString() + " player " + username;
                 message += " moved piece at position ";
                 message += new String(letters).charAt(command.getChessMove().getStartPosition().getColumn() - 1) + "-";
                 message += command.getChessMove().getStartPosition().getRow() + " to new position ";
